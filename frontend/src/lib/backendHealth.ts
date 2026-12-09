@@ -7,8 +7,28 @@ export type BackendPingResult = {
   message: string | null
 }
 
-function normalizeBackendError(e: unknown): string {
-  const raw = e instanceof Error ? e.message : String(e)
+/**
+ * Достаёт текст из того, что бросил вызов: `Error`, строка или объект ошибки
+ * Supabase (`{ message, details, hint, code }`). Раньше не-`Error` приводился
+ * через `String()`, и в окне «Сервер временно недоступен» вместо объяснения
+ * появлялось «[object Object]» — то есть ровно в той ситуации, ради которой
+ * окно и сделано.
+ */
+function errorText(e: unknown): string {
+  if (typeof e === 'string') return e.trim()
+  if (e instanceof Error) return e.message.trim()
+  if (e && typeof e === 'object') {
+    const o = e as Record<string, unknown>
+    for (const key of ['message', 'error_description', 'details', 'hint']) {
+      const value = o[key]
+      if (typeof value === 'string' && value.trim()) return value.trim()
+    }
+  }
+  return ''
+}
+
+export function normalizeBackendError(e: unknown): string {
+  const raw = errorText(e)
   const lower = raw.toLowerCase()
   if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('load failed')) {
     return 'Не удалось связаться с сервером. Проверьте интернет или доступность базы данных.'
