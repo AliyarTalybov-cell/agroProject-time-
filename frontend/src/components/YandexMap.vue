@@ -514,11 +514,47 @@ watch(
   { deep: true },
 )
 
+/**
+ * Полноэкранный режим Яндекс.Карт уносит узел карты из нашего контейнера в
+ * собственный слой на <body>, и .ymap-container остаётся пустым. По этому
+ * признаку понимаем, что на весь экран раскрыта именно эта карта (на странице
+ * их может быть несколько). Нужен он затем, чтобы показать поверх слоя панель
+ * с кнопками контура: ряд кнопок в окне остаётся под картой, и «Завершить» в
+ * полноэкранном режиме иначе недоступно.
+ */
+const isMapFullscreen = ref(false)
+let fullscreenObserver: MutationObserver | null = null
+
+function syncFullscreenState() {
+  const container = mapEl.value
+  isMapFullscreen.value =
+    document.body.classList.contains('ymaps-2-1-79-fullscreen') &&
+    Boolean(container) &&
+    container!.childElementCount === 0
+}
+
+function startFullscreenWatch() {
+  stopFullscreenWatch()
+  if (typeof MutationObserver === 'undefined') return
+  fullscreenObserver = new MutationObserver(syncFullscreenState)
+  fullscreenObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+  if (mapEl.value) fullscreenObserver.observe(mapEl.value, { childList: true })
+  syncFullscreenState()
+}
+
+function stopFullscreenWatch() {
+  fullscreenObserver?.disconnect()
+  fullscreenObserver = null
+  isMapFullscreen.value = false
+}
+
 onMounted(() => {
   void initMap()
+  startFullscreenWatch()
 })
 
 onBeforeUnmount(() => {
+  stopFullscreenWatch()
   clearFieldPlacemarks()
   if (mapInstance && mapClickHandler) {
     mapInstance.events.remove('click', mapClickHandler)
@@ -557,6 +593,19 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <div ref="mapEl" class="ymap-container" />
+    <Teleport to="body">
+      <div v-if="isMapFullscreen && interactive && geometryMode === 'polygon'" class="ymap-fs-tools">
+        <button type="button" class="ymap-tool-btn" :class="{ 'ymap-tool-btn--active': isPolygonDrawing }" @click="startPolygonDrawing">
+          {{ isPolygonDrawing ? 'Контур: рисование…' : 'Начать контур' }}
+        </button>
+        <button type="button" class="ymap-tool-btn" :disabled="!isPolygonDrawing" @click="finishPolygonDrawing">
+          Завершить
+        </button>
+        <button type="button" class="ymap-tool-btn" :disabled="!draftPolygonPoints.length" @click="clearPolygonDrawing">
+          Очистить
+        </button>
+      </div>
+    </Teleport>
     <div v-if="interactive && overlayHint" class="ymap-hint">
       <MapPinIcon :size="14" />
       <span class="ymap-hint-text">
@@ -573,6 +622,19 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/*
+ * Полноэкранный режим Яндекс.Карт. Карта выносится отдельным слоем прямо в
+ * <body> (тег <ymaps> с z-index 10000), а на body карты ставят
+ * pointer-events: none. Внутри модального окна этот же pointer-events: none
+ * стоит на body и от Radix, а слой карты лежит вне окна — «auto» ему никто
+ * не возвращает. В итоге карта на весь экран открывается, но не принимает
+ * ни одного клика: ни вершину контура не поставить, ни свернуть обратно.
+ * Правило возвращает клики только самому полноэкранному слою карты.
+ */
+:global(body.ymaps-2-1-79-fullscreen > ymaps) {
+  pointer-events: auto;
+}
+
 @layer legacy {
 .ymap-wrapper {
   width: 100%;
@@ -616,6 +678,29 @@ onBeforeUnmount(() => {
 .ymap-tool-btn--active {
   border-color: var(--accent-green);
   color: var(--accent-green);
+}
+
+/*
+ * Панель контура поверх карты, раскрытой на весь экран. Слой карты лежит
+ * прямо в <body> с z-index 10000 и pointer-events: none на body, поэтому
+ * панель выше него и с явным pointer-events: auto.
+ */
+.ymap-fs-tools {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.45);
+  z-index: 10001;
+  pointer-events: auto;
 }
 
 .ymap-hint {
