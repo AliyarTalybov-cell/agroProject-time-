@@ -513,11 +513,25 @@ const activeEquipmentLabel = computed(() => {
   return `${e.brand} — ${e.license_plate}${e.model ? ` (${e.model})` : ''}`
 })
 
-const nextUserTasks = computed(() =>
+/**
+ * Сколько задач показываем в блоке «Следующая задача». Список задач у
+ * оператора может быть длинным, и карточка превращалась в простыню: показываем
+ * первые несколько, а остальные — по ссылке «Все задачи».
+ */
+const NEXT_TASKS_LIMIT = 3
+/** То же для задач из календаря на сегодня. */
+const CALENDAR_TASKS_LIMIT = 4
+
+const nextUserTasksAll = computed(() =>
   userTasks.value
     .filter((t) => t.status !== 'done')
-    .sort((a, b) => a.number - b.number)
-    .slice(0, 8),
+    .sort((a, b) => a.number - b.number),
+)
+const nextUserTasks = computed(() => nextUserTasksAll.value.slice(0, NEXT_TASKS_LIMIT))
+const nextUserTasksMore = computed(() => Math.max(0, nextUserTasksAll.value.length - NEXT_TASKS_LIMIT))
+const calendarTasksVisible = computed(() => calendarTasksToday.value.slice(0, CALENDAR_TASKS_LIMIT))
+const calendarTasksMore = computed(() =>
+  Math.max(0, calendarTasksToday.value.length - CALENDAR_TASKS_LIMIT),
 )
 
 const dropdownFields = computed(() =>
@@ -1436,11 +1450,6 @@ function openAddField() {
           <div class="text-xs text-muted-foreground">Время в работе</div>
           <div class="mt-1 text-3xl font-semibold tabular-nums">{{ timerStartISO ? timerLabel : '00:00:00' }}</div>
         </div>
-
-        <div class="grid gap-2">
-          <span class="text-sm font-medium">Заметки оператора</span>
-          <p class="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground" role="status">В разработке</p>
-        </div>
       </div>
 
       <div class="flex min-w-0 flex-col gap-4 lg:border-l lg:pl-8">
@@ -1593,6 +1602,9 @@ function openAddField() {
           </li>
         </ul>
         <p v-else class="text-sm text-muted-foreground">Нет активных задач, назначенных на вас</p>
+        <p v-if="nextUserTasksMore" class="text-xs text-muted-foreground">
+          И ещё {{ nextUserTasksMore }} — остальные в разделе «Все задачи».
+        </p>
 
         <Separator />
 
@@ -1601,7 +1613,7 @@ function openAddField() {
           <UiLoadingBar v-if="calendarTasksLoading" size="compact" />
           <ul v-else-if="calendarTasksToday.length" class="grid gap-2">
             <li
-              v-for="task in calendarTasksToday"
+              v-for="task in calendarTasksVisible"
               :key="task.id"
               class="flex items-center gap-3"
               :class="{ 'opacity-60': !!task.completedAt }"
@@ -1622,6 +1634,9 @@ function openAddField() {
             </li>
           </ul>
           <p v-else class="text-sm text-muted-foreground">На сегодня в календаре задач нет</p>
+          <p v-if="calendarTasksMore" class="text-xs text-muted-foreground">
+            И ещё {{ calendarTasksMore }} — смотрите календарь.
+          </p>
         </div>
       </article>
 
