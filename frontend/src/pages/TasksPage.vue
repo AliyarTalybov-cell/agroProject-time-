@@ -2437,14 +2437,14 @@ async function confirmDeleteTask() {
                 таких поля наезжали друг на друга и уезжали за правый край.
               -->
               <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
-                <div class="grid gap-1">
+                <div class="grid min-w-0 gap-1">
                   <span class="text-muted-foreground text-xs sm:hidden">Начало</span>
-                  <Input id="cal-start" v-model="taskStartTime" type="time" aria-label="Начало" />
+                  <Input id="cal-start" v-model="taskStartTime" type="time" aria-label="Начало" class="max-sm:appearance-none" />
                 </div>
                 <span class="text-muted-foreground hidden sm:block">–</span>
-                <div class="grid gap-1">
+                <div class="grid min-w-0 gap-1">
                   <span class="text-muted-foreground text-xs sm:hidden">Окончание</span>
-                  <Input v-model="taskEndTime" type="time" aria-label="Окончание" />
+                  <Input v-model="taskEndTime" type="time" aria-label="Окончание" class="max-sm:appearance-none" />
                 </div>
               </div>
             </FormField>
