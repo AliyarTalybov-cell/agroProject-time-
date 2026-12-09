@@ -315,6 +315,28 @@ export async function loadFieldPhotos(fieldId: string): Promise<FieldPhotoRow[]>
   return (data ?? []) as FieldPhotoRow[]
 }
 
+/**
+ * Самое свежее фото для каждого поля одной выборкой на весь реестр — чтобы
+ * показать миниатюру у названия, не делая запрос на каждую строку списка.
+ * Идентификаторы идут пачками по 100: у PostgREST ограничена длина адреса.
+ */
+export async function loadFieldPhotoMap(fieldIds: string[]): Promise<Record<string, string>> {
+  if (!supabase || !fieldIds.length) return {}
+  const map: Record<string, string> = {}
+  for (let i = 0; i < fieldIds.length; i += 100) {
+    const { data, error } = await supabase
+      .from(FIELD_PHOTOS_TABLE)
+      .select('field_id, file_url, created_at')
+      .in('field_id', fieldIds.slice(i, i + 100))
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    for (const row of (data ?? []) as { field_id: string; file_url: string }[]) {
+      if (!map[row.field_id]) map[row.field_id] = row.file_url
+    }
+  }
+  return map
+}
+
 export async function addFieldPhoto(
   fieldId: string,
   file: File,

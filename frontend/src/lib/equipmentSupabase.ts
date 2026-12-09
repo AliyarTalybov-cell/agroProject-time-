@@ -426,6 +426,28 @@ export async function loadEquipmentPhotos(equipmentId: string): Promise<Equipmen
   return (data ?? []) as EquipmentPhotoRow[]
 }
 
+/**
+ * Самое свежее фото для каждой единицы техники одной выборкой на весь список —
+ * миниатюра в реестре без запроса на строку. Идентификаторы идут пачками по
+ * 100: у PostgREST ограничена длина адреса запроса.
+ */
+export async function loadEquipmentPhotoMap(equipmentIds: string[]): Promise<Record<string, string>> {
+  if (!supabase || !equipmentIds.length) return {}
+  const map: Record<string, string> = {}
+  for (let i = 0; i < equipmentIds.length; i += 100) {
+    const { data, error } = await supabase
+      .from(EQUIPMENT_PHOTOS_TABLE)
+      .select('equipment_id, file_url, created_at')
+      .in('equipment_id', equipmentIds.slice(i, i + 100))
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    for (const row of (data ?? []) as { equipment_id: string; file_url: string }[]) {
+      if (!map[row.equipment_id]) map[row.equipment_id] = row.file_url
+    }
+  }
+  return map
+}
+
 export async function addEquipmentPhoto(
   equipmentId: string,
   file: File,

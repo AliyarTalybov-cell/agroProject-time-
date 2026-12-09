@@ -25,6 +25,7 @@ import {
   deleteEquipmentImplement,
   loadEquipmentTypeRefs,
   loadEquipmentConditionRefs,
+  loadEquipmentPhotoMap,
   insertEquipment,
   updateEquipment,
   deleteEquipment,
@@ -38,6 +39,7 @@ import { loadProfiles, type ProfileRow } from '@/lib/tasksSupabase'
 import { downloadDelimited, escapeHtml, openPdfInNewTab, renderTablePdfFitPage } from '@/lib/tableExport'
 import UiDeleteButton from '@/components/UiDeleteButton.vue'
 import UiLoadingBar from '@/components/UiLoadingBar.vue'
+import UiThumb from '@/components/ui/UiThumb.vue'
 import RefFieldHelp from '@/components/RefFieldHelp.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -70,6 +72,8 @@ const TABS: { id: EquipmentPageTab; label: string }[] = [
 ]
 
 const list = ref<EquipmentRow[]>([])
+/** Фото техники по id — миниатюра у марки в реестре. */
+const photoById = ref<Record<string, string>>({})
 const loading = ref(true)
 const saving = ref(false)
 const searchQuery = ref('')
@@ -121,6 +125,23 @@ const implementForm = ref({
   condition: 'operational' as EquipmentCondition,
 })
 
+/**
+ * Миниатюры для показанных строк — одним запросом на страницу списка.
+ * Ошибку не показываем: фото в реестре украшение, без него список работает.
+ */
+async function refreshPhotoMap(rows: EquipmentRow[]) {
+  const ids = rows.map((r) => r.id)
+  if (!ids.length) {
+    photoById.value = {}
+    return
+  }
+  try {
+    photoById.value = await loadEquipmentPhotoMap(ids)
+  } catch {
+    photoById.value = {}
+  }
+}
+
 async function fetchEquipmentPage() {
   if (!isSupabaseConfigured()) {
     list.value = []
@@ -136,12 +157,14 @@ async function fetchEquipmentPage() {
       pageSize: PAGE_SIZE,
     })
     list.value = rows
+    void refreshPhotoMap(rows)
     equipmentTotal.value = total
     const maxPage = Math.max(1, Math.ceil(total / PAGE_SIZE))
     if (currentPage.value > maxPage) {
       currentPage.value = maxPage
       const retry = await loadEquipmentPage({ search: searchQuery.value, page: currentPage.value, pageSize: PAGE_SIZE })
       list.value = retry.rows
+      void refreshPhotoMap(retry.rows)
       equipmentTotal.value = retry.total
     }
   } catch (e) {
@@ -170,6 +193,7 @@ async function fetchList() {
       loadEquipmentImplementsOptions(),
     ])
     list.value = pageRes.rows
+    void refreshPhotoMap(pageRes.rows)
     equipmentTotal.value = pageRes.total
     profiles.value = profileRows
     implementOptions.value = implementRows
@@ -918,14 +942,19 @@ async function quickAddCondition(name: string, target: 'equipment' | 'implement'
           <tbody>
             <tr v-for="row in paginatedList" :key="row.id" class="equipment-list-row">
               <td>
-                <RouterLink
-                  :to="{ name: 'equipment-details', params: { id: row.id } }"
-                  class="equipment-details-link"
-                >
-                  <div class="equipment-cell-brand equipment-list-title-main">{{ row.brand }}</div>
-                </RouterLink>
-                <div class="equipment-cell-detail">
-                  {{ row.model && row.year ? `${row.model} • ${row.year} г.в.` : row.model || (row.year ? `${row.year} г.в.` : '') }}
+                <div class="equipment-name-cell">
+                  <UiThumb :src="photoById[row.id]" :alt="row.brand" size="md" />
+                  <div class="equipment-name-text">
+                    <RouterLink
+                      :to="{ name: 'equipment-details', params: { id: row.id } }"
+                      class="equipment-details-link"
+                    >
+                      <div class="equipment-cell-brand equipment-list-title-main">{{ row.brand }}</div>
+                    </RouterLink>
+                    <div class="equipment-cell-detail">
+                      {{ row.model && row.year ? `${row.model} • ${row.year} г.в.` : row.model || (row.year ? `${row.year} г.в.` : '') }}
+                    </div>
+                  </div>
                 </div>
               </td>
               <td>
@@ -1500,6 +1529,18 @@ async function quickAddCondition(name: string, target: 'equipment' | 'implement'
 .equipment-cell-brand {
   font-weight: 500;
   color: var(--text-primary);
+}
+
+/* Фото техники перед маркой: миниатюра 32px, марка и модель рядом с ней. */
+.equipment-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.equipment-name-text {
+  min-width: 0;
 }
 
 .equipment-details-link {

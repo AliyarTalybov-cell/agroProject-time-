@@ -45,6 +45,7 @@ import { loadLands as loadLandsApi, type LandRow } from '@/lib/landsSupabase'
 import {
   loadFieldsPage,
   loadMaxFieldNumber,
+  loadFieldPhotoMap,
   addField as addFieldApi,
   updateField as updateFieldApi,
   deleteField as deleteFieldApi,
@@ -57,6 +58,7 @@ import {
 import { loadProfiles, type ProfileRow } from '@/lib/tasksSupabase'
 import { PHOTO_MAX_BYTES, PHOTO_MAX_LABEL } from '@/lib/uploadLimits'
 import UiDeleteButton from '@/components/UiDeleteButton.vue'
+import UiThumb from '@/components/ui/UiThumb.vue'
 import UiLoadingBar from '@/components/UiLoadingBar.vue'
 import UiSuccessModal from '@/components/UiSuccessModal.vue'
 import RefFieldHelp from '@/components/RefFieldHelp.vue'
@@ -162,7 +164,7 @@ function fieldRowToField(row: FieldRow, profileMap: Map<string, ProfileRow>, cro
     readinessPercent: 0,
     forecastYield: '—',
     harvestDate: '—',
-    imageUrl: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=400&q=80',
+    imageUrl: '',
     soilType: '—',
     moisture: '—',
     lastOperation: '—',
@@ -207,7 +209,13 @@ async function loadFieldsData() {
     ])
     profiles.value = profileList
     const profileMap = new Map(profileList.map((p) => [p.id, p]))
-    fields.value = pageRes.rows.map((r) => fieldRowToField(r, profileMap, crops.value))
+    const rows = pageRes.rows.map((r) => fieldRowToField(r, profileMap, crops.value))
+    // Миниатюра у названия — самое свежее фото поля из field_photos. Нет фото
+    // или не ответила база — в строке останется заглушка, список не ломается.
+    const photos = await loadFieldPhotoMap(rows.map((r) => r.id)).catch(
+      () => ({} as Record<string, string>),
+    )
+    fields.value = rows.map((r) => ({ ...r, imageUrl: photos[r.id] ?? '' }))
     fieldsTotal.value = pageRes.total
     maxFieldNumber.value = maxNumber
   } catch (e) {
@@ -1260,7 +1268,7 @@ async function addField() {
         readinessPercent: 0,
         forecastYield: '—',
         harvestDate: '—',
-        imageUrl: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=400&q=80',
+        imageUrl: '',
         soilType: '—',
         moisture: '—',
         lastOperation: '—',
@@ -1721,7 +1729,12 @@ async function quickAddMunicipality(name: string) {
                 class="fields-tr fields-list-row"
                 @click="goToFieldDetails(f.id)"
               >
-                <td class="fields-td-name fields-list-title-main">{{ f.name || '—' }}</td>
+                <td class="fields-td-name">
+                  <div class="fields-name-cell">
+                    <UiThumb :src="f.imageUrl" :alt="f.name" size="md" />
+                    <span class="fields-list-title-main fields-name-text">{{ f.name || '—' }}</span>
+                  </div>
+                </td>
                 <td class="fields-td-cadastral">{{ f.cadastralNumber || '—' }}</td>
                 <td class="fields-td-efis hidden 2xl:table-cell">{{ f.efisZsnNumber || '—' }}</td>
                 <td class="fields-td-area tabular-nums">{{ Number(f.area || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) }}</td>

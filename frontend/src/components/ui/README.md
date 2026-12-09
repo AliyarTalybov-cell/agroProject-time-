@@ -15,6 +15,7 @@
 | `UiSelect` | Выпадающий список на Reka UI вместо `<select>`. `v-model` + `:options="[{ value, label, disabled? }]"`, `placeholder`. Значения любого типа, сравнение как у `v-model` нативного select. Событие `change(value)`. | Select shadcn |
 | `UiDatePicker` | Дата: кнопка-поле и календарь во всплывающем окне. `v-model` — `'ГГГГ-ММ-ДД'` или `''`, как у `<input type="date">`; `min`, `max`, `clearable`. | Date Picker shadcn |
 | `UiDateTimePicker` | Дата и время: календарь + поле времени. `v-model` — `'ГГГГ-ММ-ДДTЧЧ:ММ'`, как у `datetime-local`. | Date and Time picker shadcn |
+| `UiThumb` | Миниатюра фото в строке реестра: `src`, `alt`, `size` — `sm` 24px или `md` 32px. Нет фото или адрес битый — вместо снимка серая иконка, строки не прыгают по высоте. | «Поля», «Техника» |
 
 Нативные `<select>` и `<input type="date">` в новых экранах не использовать —
 только `UiSelect` / `UiDatePicker`. Классы, повешенные на них, ложатся на кнопку

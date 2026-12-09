@@ -179,6 +179,15 @@
 .fields-th-name,
 .fields-td-name { min-width: 160px; }
 .fields-td-name { font-weight: 600; color: var(--text-primary); }
+
+/* Фото поля перед названием: миниатюра 32px, название рядом с ней. */
+.fields-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.fields-name-text { min-width: 0; }
 .fields-th-cadastral,
 .fields-td-cadastral { min-width: 130px; }
 .fields-td-cadastral { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
