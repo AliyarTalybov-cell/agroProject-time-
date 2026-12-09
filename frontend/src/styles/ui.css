@@ -807,8 +807,11 @@
     max-width: 100% !important;
   }
 
-  /* Многоточие в узкой колонке таблицы на телефоне не нужно — переносим текст */
-  table.ui-card-table td :where(span, div, strong, p, a) {
+  /* Многоточие в узкой колонке таблицы на телефоне не нужно — переносим текст.
+     Только прямые потомки ячейки: у кнопок и полей внутри карточки свои
+     правила (например, подпись выбранного сотрудника должна обрезаться
+     многоточием, а не переноситься и вылезать за плашку). */
+  table.ui-card-table td > :where(span, div, strong, p, a) {
     white-space: normal !important;
     text-overflow: clip !important;
     overflow: visible !important;
