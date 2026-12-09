@@ -742,8 +742,11 @@
     box-shadow: var(--shadow-xs);
   }
 
-  table.ui-card-table tbody tr:hover {
-    border-color: color-mix(in srgb, var(--accent-green) 35%, var(--border-color));
+  /* На телефоне :hover залипает после касания — подсвечиваем только с мышью. */
+  @media (hover: hover) {
+    table.ui-card-table tbody tr:hover {
+      border-color: color-mix(in srgb, var(--accent-green) 35%, var(--border-color));
+    }
   }
 
   table.ui-card-table td {

@@ -920,7 +920,7 @@ async function quickAddCondition(name: string, target: 'equipment' | 'implement'
       <div v-if="loading" class="equipment-loading" role="status" aria-live="polite">
         <UiLoadingBar />
       </div>
-      <div v-else class="table-wrapper table-wrapper--swipe">
+      <div v-else class="table-wrapper">
         <table class="equipment-table equipment-table--main" aria-label="Список техники" v-card-table>
           <thead>
             <tr>
@@ -1442,10 +1442,6 @@ async function quickAddCondition(name: string, target: 'equipment' | 'implement'
   padding-bottom: 52px;
 }
 
-.table-wrapper--swipe {
-  touch-action: pan-x;
-}
-
 .equipment-table {
   width: 100%;
   border-collapse: collapse;
@@ -1494,13 +1490,19 @@ async function quickAddCondition(name: string, target: 'equipment' | 'implement'
     box-shadow 0.22s ease;
 }
 
-.equipment-table tbody tr.equipment-list-row:hover {
-  background-color: color-mix(in srgb, var(--accent-green) 9%, var(--bg-panel));
-  box-shadow: inset 3px 0 0 var(--accent-green);
-}
+/*
+ * Подсветка строки — только там, где есть мышь: на телефоне :hover залипает
+ * после касания, и карточка остаётся «выделенной», пока не тронешь другую.
+ */
+@media (hover: hover) {
+  .equipment-table tbody tr.equipment-list-row:hover {
+    background-color: color-mix(in srgb, var(--accent-green) 9%, var(--bg-panel));
+    box-shadow: inset 3px 0 0 var(--accent-green);
+  }
 
-.equipment-table tbody tr.equipment-list-row:hover .equipment-list-title-main {
-  color: var(--accent-green);
+  .equipment-table tbody tr.equipment-list-row:hover .equipment-list-title-main {
+    color: var(--accent-green);
+  }
 }
 
 .equipment-list-title-main {
@@ -1517,13 +1519,15 @@ async function quickAddCondition(name: string, target: 'equipment' | 'implement'
   }
 }
 
-[data-theme='dark'] .equipment-table tbody tr.equipment-list-row:hover {
-  background-color: color-mix(in srgb, var(--accent-green) 16%, var(--bg-elevated));
-  box-shadow: inset 3px 0 0 var(--accent-green);
-}
+@media (hover: hover) {
+  [data-theme='dark'] .equipment-table tbody tr.equipment-list-row:hover {
+    background-color: color-mix(in srgb, var(--accent-green) 16%, var(--bg-elevated));
+    box-shadow: inset 3px 0 0 var(--accent-green);
+  }
 
-[data-theme='dark'] .equipment-table tbody tr.equipment-list-row:hover .equipment-list-title-main {
-  color: color-mix(in srgb, #fff 75%, var(--accent-green));
+  [data-theme='dark'] .equipment-table tbody tr.equipment-list-row:hover .equipment-list-title-main {
+    color: color-mix(in srgb, #fff 75%, var(--accent-green));
+  }
 }
 
 .equipment-cell-brand {

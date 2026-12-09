@@ -321,6 +321,28 @@
   color: var(--text-secondary);
 }
 
+/* На телефоне строка становится карточкой (ui-card-table). Минимальные ширины
+   колонок заданы для таблицы и в карточке только мешают: ячейка не сжимается
+   в свою половину, и текст уезжает за правый край. Описание в таблице режется
+   одной строкой — в карточке его переносим. */
+@media (max-width: 640px) {
+  .fields-td-name,
+  .fields-td-cadastral,
+  .fields-td-efis,
+  .fields-td-location,
+  .fields-td-land,
+  .fields-td-responsible {
+    min-width: 0;
+  }
+
+  .fields-location-text {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+  }
+}
+
 /* Кнопки действий — в один ряд, один размер */
 .fields-action-btn {
   display: inline-flex;
