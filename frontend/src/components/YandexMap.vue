@@ -649,7 +649,16 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 400px;
 }
+}
 
+/*
+ * Кнопки контура лежат в слое components, а не legacy. В окне «Новое поле»
+ * карта попадает внутрь контейнера .tw-scope, где минимальный сброс Tailwind
+ * (слой base) обнуляет кнопкам рамку, фон и отступы. Слой base сильнее legacy
+ * при любой специфичности, поэтому там кнопки выглядели простым текстом —
+ * в «Землях» контейнера .tw-scope нет, и оформление сохранялось.
+ */
+@layer components {
 .ymap-tools {
   display: flex;
   gap: 6px;
@@ -702,7 +711,9 @@ onBeforeUnmount(() => {
   z-index: 10001;
   pointer-events: auto;
 }
+}
 
+@layer legacy {
 .ymap-hint {
   position: absolute;
   bottom: 12px;
