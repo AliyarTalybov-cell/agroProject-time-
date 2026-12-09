@@ -224,6 +224,14 @@ async function ensureTaskReminders() {
 }
 
 async function refreshHeaderUnreadCounters() {
+  // Без сессии считать нечего: на экране входа запросы уходили анонимно,
+  // получали 401 и каждые 45 секунд засоряли консоль. Заодно обнуляем
+  // счётчики — после выхода старые числа в шапке висеть не должны.
+  if (!auth.user.value) {
+    chatTotalUnread.value = 0
+    notificationsUnread.value = 0
+    return
+  }
   await refreshChatTotalUnread()
   await ensureTaskReminders()
   try {
