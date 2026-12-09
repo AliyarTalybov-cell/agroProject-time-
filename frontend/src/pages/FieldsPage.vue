@@ -1731,7 +1731,7 @@ async function quickAddMunicipality(name: string) {
               >
                 <td class="fields-td-name">
                   <div class="fields-name-cell">
-                    <UiThumb :src="f.imageUrl" :alt="f.name" size="md" />
+                    <UiThumb :src="f.imageUrl" :alt="f.name" size="lg" />
                     <span class="fields-list-title-main fields-name-text">{{ f.name || '—' }}</span>
                   </div>
                 </td>
