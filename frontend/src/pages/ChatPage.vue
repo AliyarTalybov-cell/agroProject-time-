@@ -810,13 +810,28 @@ function incomingAvatar(block: { msg: UiChatMessage }) {
   return { tone, initials, url }
 }
 
+/**
+ * «Кому написать»: список сотрудников не выгружается целиком — иначе при
+ * штате в сотни человек окно тянуло бы всех разом. Ищем на сервере, начиная
+ * с двух символов, и показываем первые DM_SEARCH_LIMIT совпадений.
+ */
+const DM_SEARCH_MIN_CHARS = 2
+const DM_SEARCH_LIMIT = 20
+
 watch(dmSearch, (q) => {
   if (dmSearchTimer) clearTimeout(dmSearchTimer)
+  const query = q.trim()
+  if (query.length < DM_SEARCH_MIN_CHARS) {
+    // Запрос не нужен: подсказка в окне просит начать ввод.
+    dmResults.value = []
+    dmLoading.value = false
+    return
+  }
   dmSearchTimer = setTimeout(async () => {
     if (!configured.value) return
     dmLoading.value = true
     try {
-      const list = q.trim() ? await searchEmployees(q.trim(), 40, null) : await loadEmployees(40, null)
+      const list = await searchEmployees(query, DM_SEARCH_LIMIT, null)
       const me = myId.value
       dmResults.value = me ? list.filter((e) => e.id !== me) : list
     } catch (e) {
@@ -828,18 +843,11 @@ watch(dmSearch, (q) => {
   }, 320)
 })
 
-async function openDmModal() {
+function openDmModal() {
   dmModalOpen.value = true
   dmSearch.value = ''
-  if (!configured.value) return
-  dmLoading.value = true
-  try {
-    const list = await loadEmployees(50, null)
-    const me = myId.value
-    dmResults.value = me ? list.filter((e) => e.id !== me) : list
-  } finally {
-    dmLoading.value = false
-  }
+  dmResults.value = []
+  dmLoading.value = false
 }
 
 async function pickDmPeer(row: EmployeeRow) {

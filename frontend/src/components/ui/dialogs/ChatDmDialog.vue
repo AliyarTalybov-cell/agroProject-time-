@@ -1,17 +1,28 @@
 <script setup lang="ts">
 /**
- * «Кому написать» — Dialog shadcn-vue: поле поиска (Input) и список сотрудников
- * в ScrollArea. Ищет сервер (dmSearch на странице), поэтому без Command-фильтра.
+ * «Кому написать» — Dialog shadcn-vue: поле поиска (Input) и список найденных
+ * сотрудников в ScrollArea. Ищет сервер (dmSearch на странице): весь штат
+ * разом не выгружается, список появляется с третьего символа запроса.
  */
 import type { EmployeeRow } from '@/lib/employeesSupabase'
 import { Search } from '@lucide/vue'
+import { computed } from 'vue'
 import { Input } from '@/components/ui/shadcn/input'
 import { ScrollArea } from '@/components/ui/shadcn/scroll-area'
 import UiModal from '@/components/ui/UiModal.vue'
 
-defineProps<{ results: EmployeeRow[]; loading: boolean }>()
+/** Столько же, сколько на странице: короче — запрос к базе не уходит. */
+const MIN_QUERY_CHARS = 2
+
+const props = defineProps<{ results: EmployeeRow[]; loading: boolean }>()
 const search = defineModel<string>('search', { required: true })
 const emit = defineEmits<{ close: []; pick: [row: EmployeeRow] }>()
+
+/** Подпись вместо пустого списка: до двух символов — подсказка, дальше — результат поиска. */
+const emptyHint = computed(() => {
+  if (search.value.trim().length < MIN_QUERY_CHARS) return 'Начните вводить фамилию, должность или почту'
+  return props.loading ? 'Поиск…' : 'Никого не нашли'
+})
 
 function name(row: EmployeeRow) {
   return row.display_name?.trim() || row.email || ''
@@ -44,8 +55,8 @@ function roleLabel(row: EmployeeRow) {
           <span class="truncate font-medium">{{ name(row) }}</span>
           <span class="text-muted-foreground shrink-0 text-xs">{{ roleLabel(row) }}</span>
         </button>
-        <p v-if="!results.length" class="text-muted-foreground py-8 text-center text-sm">
-          {{ loading ? 'Поиск…' : 'Никого не найдено' }}
+        <p v-if="!results.length" class="text-muted-foreground px-3 py-8 text-center text-sm">
+          {{ emptyHint }}
         </p>
       </div>
     </ScrollArea>

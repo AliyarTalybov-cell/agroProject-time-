@@ -2431,10 +2431,21 @@ async function confirmDeleteTask() {
             </FormField>
 
             <FormField label="Время" for="cal-start">
-              <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-                <Input id="cal-start" v-model="taskStartTime" type="time" aria-label="Начало" />
-                <span class="text-muted-foreground">–</span>
-                <Input v-model="taskEndTime" type="time" aria-label="Окончание" />
+              <!--
+                На телефоне поля стоят друг под другом: нативный выбор времени
+                в iOS не сжимается уже своего содержимого, и в узкой строке два
+                таких поля наезжали друг на друга и уезжали за правый край.
+              -->
+              <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
+                <div class="grid gap-1">
+                  <span class="text-muted-foreground text-xs sm:hidden">Начало</span>
+                  <Input id="cal-start" v-model="taskStartTime" type="time" aria-label="Начало" />
+                </div>
+                <span class="text-muted-foreground hidden sm:block">–</span>
+                <div class="grid gap-1">
+                  <span class="text-muted-foreground text-xs sm:hidden">Окончание</span>
+                  <Input v-model="taskEndTime" type="time" aria-label="Окончание" />
+                </div>
               </div>
             </FormField>
 
