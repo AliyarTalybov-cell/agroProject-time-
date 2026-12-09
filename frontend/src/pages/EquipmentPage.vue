@@ -943,7 +943,7 @@ async function quickAddCondition(name: string, target: 'equipment' | 'implement'
             <tr v-for="row in paginatedList" :key="row.id" class="equipment-list-row">
               <td>
                 <div class="equipment-name-cell">
-                  <UiThumb :src="photoById[row.id]" :alt="row.brand" size="md" />
+                  <UiThumb :src="photoById[row.id]" :alt="row.brand" size="lg" />
                   <div class="equipment-name-text">
                     <RouterLink
                       :to="{ name: 'equipment-details', params: { id: row.id } }"
